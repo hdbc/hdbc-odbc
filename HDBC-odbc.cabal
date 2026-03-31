@@ -32,6 +32,14 @@ flag buildstresstest
   description: Build the stress testing executable
   default: False
 
+flag debugprint
+  description: Enable debug print (currently, it has no effect!)
+  default: False
+
+flag traceprint
+  description: Enable tracing print
+  default: False
+
 library
   exposed-modules:
       Database.HDBC.ODBC
@@ -67,6 +75,12 @@ library
     extra-libraries: odbc32
   else
     extra-libraries: odbc, pthread
+
+  if flag(debugprint)
+    cpp-options: -DDEBUG_PRINT
+
+  if flag(traceprint)
+    cpp-options: -DTRACE_PRINT
 
 executable runtests
   if flag(buildtests)

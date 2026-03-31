@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedStrings #-}
 module Database.HDBC.ODBC.Log
   ( hdbcLog
@@ -7,9 +8,15 @@ module Database.HDBC.ODBC.Log
 import System.IO
 
 hdbcLog :: String -> IO ()
+#ifdef DEBUG_PRINT
+hdbcLog m = hPutStrLn stderr ("\n" ++ m)
+#else
 hdbcLog _ = return ()
--- hdbcLog m = hPutStrLn stderr ("\n" ++ m)
+#endif
 
 hdbcTrace :: String -> IO ()
+#ifdef TRACE_PRINT
+hdbcTrace m = hPutStrLn stderr ("\n" ++ m)
+#else
 hdbcTrace _ = return ()
--- hdbcTrace m = hPutStrLn stderr ("\n" ++ m)
+#endif
