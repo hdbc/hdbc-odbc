@@ -180,7 +180,10 @@ fexecuteraw sstate = do
       unless prep $
         B.useAsCStringLen (BUTF8.fromString (squery sstate)) $ \(cquery, cqlen) -> do
           sqlPrepare hStmt cquery (fromIntegral cqlen) >>= checkError "executeraw prepare" (StmtHandle hStmt)
-      return True -- Statement is always prepared after this block completes.
+      return True -- Statement is always prepared after this block completes, but error
+      -- (if any) MAY BE returned later!
+      -- some drivers do not report errors right after SqlPrepare call, but after subsequent
+      -- ODBC functions call, and `bindParams` is next function that contain such calls
 
     bindArgs <- zipWithM (bindParam hStmt) [] [1..]
     hdbcTrace $ "Ready for sqlExecute: " ++ show (squery sstate)
@@ -226,6 +229,7 @@ bindParam sthptr arg icol =  alloca $ \pdtype ->
     do hdbcTrace $ "Binding col " ++ show icol ++ ": " ++ show arg
        rc1 <- sqlDescribeParam sthptr icol pdtype pcolsize pdecdigits pnullable
        hdbcTrace $ "rc1 is " ++ show (sqlSucceeded rc1)
+       checkError "sqlDesrcibeParam and/or sqlPrepare " (StmtHandle sthptr) rc1
        coltype <- if sqlSucceeded rc1 then Just <$> peek pdtype else return Nothing
        colsize <- if sqlSucceeded rc1 then Just <$> peek pcolsize else return Nothing
        decdigits <- if sqlSucceeded rc1 then Just <$> peek pdecdigits else return Nothing
