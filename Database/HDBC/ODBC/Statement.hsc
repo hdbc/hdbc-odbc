@@ -859,7 +859,7 @@ bindColToSqlValue pcstmt (bindCol, pStrLen) = do
 -- where the data is null should already be handled by this stage.
 bindColToSqlValue' :: SQLHSTMT -> BindCol -> #{type SQLLEN} -> IO SqlValue
 bindColToSqlValue' pcstmt (BindColString buf bufLen col) strLen
-  | bufLen >= strLen = do
+  | bufLen > strLen = do
       bs <- B.packCStringLen (buf, fromIntegral strLen)
       hdbcTrace $ "bindColToSqlValue BindColString " ++ show bs ++ " " ++ show strLen
       return $ SqlByteString bs
