@@ -153,6 +153,13 @@ testnulls = setup $ \dbh ->
                   [SqlInt32 103, SqlString "\xFF", SqlNull],
                   [SqlInt32 104, SqlString "regular", SqlNull]]
        
+testCharBufferBoundary = setup $ \dbh ->
+    do -- The bound TEXT buffer holds 4096 bytes plus the terminator.
+       let value = replicate 4096 'a' ++ "x"
+       run dbh "UPDATE hdbctest2 SET teststring = ? WHERE testid = 0" [toSql value]
+       [[result]] <- quickQuery' dbh "SELECT teststring FROM hdbctest2 WHERE testid = 0" []
+       assertBool "last character replaced at the buffer boundary" (fromSql result == value)
+
 testunicode = setup $ \dbh ->
       do sth <- prepare dbh "INSERT INTO hdbctest2 VALUES (?, ?, ?)"
          executeMany sth rows
@@ -178,4 +185,5 @@ tests = TestList [
                   TestLabel "get tables1" testgetTables1,
                   TestLabel "get tables2" testgetTables2,
                   TestLabel "nulls" testnulls,
+                  TestLabel "character buffer boundary" testCharBufferBoundary,
                   TestLabel "unicode" testunicode]
